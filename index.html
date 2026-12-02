@@ -1301,7 +1301,11 @@ async function initVoz(){
     const rec=new SR(); rec.lang='es-ES'; rec.continuous=true; rec.interimResults=true;
     rec.onresult=e=>{ let part=''; for(let i=e.resultIndex;i<e.results.length;i++){ const r=e.results[i]; if(r.isFinal) vozAppend(r[0].transcript); else part+=r[0].transcript; } $('vozTxt').textContent=part||'Escuchando…'; };
     rec.onend=()=>vozUI(false);
-    rec.onerror=e=>{ vozUI(false); if(e.error==='not-allowed') toast('Permiso de micrófono denegado'); };
+    rec.onerror=e=>{ vozUI(false);
+      if(e.error==='not-allowed') toast('Permiso de micrófono denegado');
+      else if(e.error==='network'||e.error==='service-not-allowed'||e.error==='language-not-supported') toast('Sin conexión el 🎤 de la app no funciona: toca el campo y usa el micrófono del teclado (dictado sin conexión).',7000);
+      else if(e.error==='no-speech') toast('No se ha oído nada. Vuelve a pulsar 🎤 y habla cerca del móvil.',4000);
+      else if(e.error==='audio-capture') toast('No se puede usar el micrófono (¿lo está usando otra app?)',5000); };
     VOZ={kind:'web',rec}; document.body.classList.add('voz');
   }
 }
@@ -1315,6 +1319,7 @@ document.addEventListener('click',e=>{
     vozUI(true);
   } else {
     if(vozOn && vozTarget===ta){ VOZ.rec.stop(); return; }
+    if(!navigator.onLine){ ta.focus(); toast('Sin conexión: usa el micrófono del teclado para dictar (dictado sin conexión).',6000); return; }
     if(vozOn){ try{ VOZ.rec.abort(); }catch(_){} }
     vozTarget=ta; try{ VOZ.rec.start(); vozUI(true); }catch(_){ setTimeout(()=>{ try{ VOZ.rec.start(); vozUI(true); }catch(__){} },250); }
   }
